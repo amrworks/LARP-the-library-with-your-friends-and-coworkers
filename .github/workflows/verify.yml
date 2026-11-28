@@ -1,0 +1,104 @@
+name: Verify personal library
+on:
+  pull_request:
+  push:
+    branches: [main, 'build/**']
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run check:syntax
+      - run: npm test
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and open the dedicated room
+        run: |
+          docker build -t larp-room .
+          docker run -d --name larp-test -p 127.0.0.1:4242:4242 larp-room
+          trap 'docker stop larp-test' EXIT
+          curl --retry 15 --retry-delay 1 --retry-all-errors --fail --silent http://127.0.0.1:4242/ > room.html
+          grep -q 'Shared reading room' room.html
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Desktop smoke and persistence
+        shell: pwsh
+        run: |
+          $env:LARP_SMOKE_DATA = Join-Path $env:RUNNER_TEMP "larp-development-${{ github.run_id }}-${{ github.run_attempt }}"
+          & .\node_modules\.bin\electron.cmd . --smoke-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .\node_modules\.bin\electron.cmd . --smoke-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build unsigned Windows candidates
+        run: npm run package:win
+      - name: Packaged runtime smoke
+        shell: pwsh
+        run: |
+          $env:LARP_SMOKE_DATA = Join-Path $env:RUNNER_TEMP "larp-packaged-${{ github.run_id }}-${{ github.run_attempt }}"
+          $exe = Get-ChildItem release/win-unpacked/*.exe | Select-Object -First 1
+          if (!$exe) { throw 'No packaged executable' }
+          foreach ($arg in @('--smoke-test','--smoke-restore')) {
+            $p = Start-Process -FilePath $exe.FullName -ArgumentList $arg -PassThru
+            if (!$p.WaitForExit(60000)) { $p.Kill(); throw 'Packaged smoke timed out' }
+            if ($p.ExitCode -ne 0) { throw "Packaged smoke failed: $($p.ExitCode)" }
+          }
+      - name: Launch distributed portable and installed applications
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Invoke-Candidate($file, $arguments) {
+            Write-Host "Starting $file $arguments"
+            $process = Start-Process -FilePath $file -ArgumentList $arguments -WindowStyle Hidden -PassThru
+            if (!$process.WaitForExit(240000)) {
+              Get-Process | Where-Object ProcessName -like "LARP*" | Select-Object ProcessName, MainWindowTitle, Id | Out-Host
+              if (Test-Path $env:LARP_SMOKE_DATA) { Get-ChildItem $env:LARP_SMOKE_DATA | Select-Object Name,Length | Out-Host }
+              $process.Kill($true)
+              throw "Timed out launching $file $arguments"
+            }
+            if ($process.ExitCode -ne 0) { throw "$file exited with $($process.ExitCode)" }
+          }
+          $portable = (Get-Item release/LARP-Library-Portable-*.exe).FullName
+          $setup = (Get-Item release/LARP-Library-Setup-*.exe).FullName
+          $destination = Join-Path $env:RUNNER_TEMP 'larp-installed'
+          Invoke-Candidate $setup "/S /D=$destination"
+          $installed = (Get-Item (Join-Path $destination 'LARP the library with your friends and coworkers.exe')).FullName
+          # The portable launcher extracts into TEMP. Use a short path on the disposable runner.
+          $env:TEMP = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'portable-temp') -Force).FullName
+          $env:TMP = $env:TEMP
+          foreach ($candidate in @($installed, $portable)) {
+            $env:LARP_SMOKE_DATA = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+            Invoke-Candidate $candidate '--smoke-test'
+            if (!(Test-Path (Join-Path $env:LARP_SMOKE_DATA 'library.db'))) { throw 'Missing smoke profile' }
+            Invoke-Candidate $candidate '--smoke-restore'
+          }
+      - name: Record SHA256
+        shell: pwsh
+        run: Get-ChildItem release/*.exe | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Set-Content release/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-windows-candidates
+          path: |
+            release/*.exe
+            release/SHA256SUMS.txt
+          if-no-files-found: error

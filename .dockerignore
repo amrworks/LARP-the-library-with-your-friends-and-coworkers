@@ -1,0 +1,5 @@
+**
+!desktop/
+!desktop/room/
+!desktop/room/**
+!Dockerfile

@@ -1,0 +1,52 @@
+name: Publish reviewed Windows release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require reviewed main commit and matching version
+        shell: bash
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          node -e 'const p=require("./package.json"); if ("v"+p.version!==process.env.GITHUB_REF_NAME) process.exit(1)'
+  verify:
+    needs: guard
+    uses: ./.github/workflows/verify.yml
+  release:
+    needs: [guard, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-windows-candidates
+          path: candidates
+      - name: Prepare stable download filenames
+        shell: bash
+        run: |
+          shopt -s nullglob
+          portable=(candidates/LARP-Library-Portable-*.exe)
+          setup=(candidates/LARP-Library-Setup-*.exe)
+          test "${#portable[@]}" -eq 1
+          test "${#setup[@]}" -eq 1
+          mkdir upload
+          cp "${portable[0]}" upload/LARP-Library-Portable.exe
+          cp "${setup[0]}" upload/LARP-Library-Setup.exe
+          (cd upload && sha256sum *.exe > SHA256SUMS.txt)
+      - name: Publish approved tagged release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          args=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then args+=(--prerelease --latest=false); else args+=(--latest); fi
+          gh release create "$GITHUB_REF_NAME" upload/* --repo "$GITHUB_REPOSITORY" --verify-tag "${args[@]}" --title "$GITHUB_REF_NAME" --notes "Unsigned Windows builds. Automated tests and packaged runtime smoke passed. Review known limitations before use."
