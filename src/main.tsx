@@ -6,7 +6,7 @@ declare global {interface Window {library?:{get:()=>Promise<State>;command:(comm
 const bridge=window.library;
 const isOverlay=location.hash==='#overlay'&&!!bridge;
 const storageKey='larp-library.personal.v1';
-function clock(ms:number){const sec=Math.ceil(ms/1000);return [Math.floor(sec/60),sec%60].map(v=>String(v).padStart(2,'0')).join(':');}
+function clock(ms:number,stopwatch=false){const sec=stopwatch?Math.floor(ms/1000):Math.ceil(ms/1000);return [Math.floor(sec/60),sec%60].map(v=>String(v).padStart(2,'0')).join(':');}
 class Ambience {
  private ctx:AudioContext|null=null;private source:AudioBufferSourceNode|null=null;private gain:GainNode|null=null;private filter:BiquadFilterNode|null=null;
  async activate(){if(!this.ctx){this.ctx=new AudioContext();this.gain=this.ctx.createGain();this.filter=this.ctx.createBiquadFilter();this.filter.type='lowpass';this.filter.connect(this.gain);this.gain.connect(this.ctx.destination);this.gain.gain.value=0;}await this.ctx.resume();}
@@ -36,7 +36,7 @@ function Room({state,send}:{state:State;send:(c:Command)=>void}){
 function App(){
  const [state,setState]=useState<State|null>(null),[error,setError]=useState(''),[now,setNow]=useState(Date.now()),[task,setTask]=useState(''),[minutes,setMinutes]=useState(25),[ghost,setGhost]=useState(false);
  const ref=useRef<State|null>(null),audio=useRef<Ambience|null>(null);
- const adopt=(s:State)=>{ref.current=s;setState(s);};
+ const adopt=(s:State)=>{if(!ref.current||ref.current.timer.duration!==s.timer.duration)setMinutes(s.timer.duration/60000);ref.current=s;setState(s);};
  useEffect(()=>{let off:undefined|(()=>void);if(bridge){off=bridge.subscribe(adopt);bridge.get().then(adopt).catch(e=>setError(String(e)));}else{try{const raw=localStorage.getItem(storageKey);const s=raw?recover(JSON.parse(raw)):initialState();if(s.version!==1)throw Error('Unsupported local data');localStorage.setItem(storageKey,JSON.stringify(s));adopt(s);}catch(e){setError(String(e));}}
  const interval=setInterval(()=>{const n=Date.now();setNow(n);if(!bridge&&ref.current){const next=tick(ref.current,n);if(next!==ref.current){try{localStorage.setItem(storageKey,JSON.stringify(next));adopt(next);}catch(e){setError(String(e));}}}},250);
  return()=>{off?.();clearInterval(interval);audio.current?.dispose();};},[]);
@@ -45,7 +45,7 @@ function App(){
  function audioOn(){audio.current??=new Ambience();void audio.current.activate().then(()=>{if(ref.current)audio.current?.update(ref.current);}).catch(e=>setError(String(e)));}
  function soundVolume(v:number){audioOn();send({type:'volume',volume:v});}
  if(!state)return <main className="loading" role="status">{error||'Opening your library…'}</main>;
- const t=state.timer,running=t.status==='running',busy=running||t.status==='paused',time=clock(remaining(t,now)),today=new Date(now).toDateString(),total=state.history.filter(h=>new Date(h.completedAt).toDateString()===today).reduce((n,h)=>n+h.duration,0),active=state.tasks.find(x=>!x.done);
+ const t=state.timer,running=t.status==='running',busy=running||t.status==='paused',time=clock(remaining(t,now),t.mode==='stopwatch'),today=new Date(now).toDateString(),total=state.history.filter(h=>new Date(h.completedAt).toDateString()===today).reduce((n,h)=>n+h.duration,0),active=state.tasks.find(x=>!x.done);
  const action=running?'Pause':t.status==='paused'?'Resume':'Begin';
  if(isOverlay)return <div className="strip"><span className={'lamp '+(running?'lit':'')} aria-hidden="true">✦</span><strong className="strip-time">{time}</strong><span className="strip-task" title={active?.text||'Personal focus'}>{error||active?.text||'Personal focus'}</span><button onClick={()=>send({type:'toggle'})} title={action} aria-label={action}>{running?'Ⅱ':'▶'}</button>{active&&<button title="Complete current task" aria-label="Complete current task" onClick={()=>send({type:'toggleTask',id:active.id})}>✓</button>}<button title={ghost?'Disable click-through':'Enable click-through (Ctrl+Shift+G to restore)'} aria-label="Toggle click-through" onClick={()=>void bridge?.ghost().then(setGhost)}>◌</button><button title="Open library" aria-label="Open library" onClick={()=>void bridge?.open()}>↗</button></div>;
  return <main className="app"><header><div><div className="eyebrow">YOUR PRIVATE READING ROOM</div><h1>LARP the library <em>with your friends and coworkers</em></h1></div><div className="header-actions"><button onClick={()=>send({type:'minimal'})}>{state.minimal?'Illustrated room':'Minimal view'}</button>{bridge&&<><button onClick={()=>void bridge.overlay()}>Desk Strip ↗</button><button onClick={()=>void bridge.quit()}>Quit</button></>}</div></header>

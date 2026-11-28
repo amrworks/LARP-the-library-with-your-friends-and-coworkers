@@ -1,0 +1,63 @@
+name: Verify personal library
+on:
+  pull_request:
+  push:
+    branches: [main, 'build/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run check:syntax
+      - run: npm test
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Desktop smoke and persistence
+        shell: pwsh
+        run: |
+          $env:LARP_SMOKE_DATA = Join-Path $env:RUNNER_TEMP "larp-development-${{ github.run_id }}-${{ github.run_attempt }}"
+          & .\node_modules\.bin\electron.cmd . --smoke-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .\node_modules\.bin\electron.cmd . --smoke-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build unsigned Windows candidates
+        run: npm run package:win
+      - name: Packaged runtime smoke
+        shell: pwsh
+        run: |
+          $env:LARP_SMOKE_DATA = Join-Path $env:RUNNER_TEMP "larp-packaged-${{ github.run_id }}-${{ github.run_attempt }}"
+          $exe = Get-ChildItem release/win-unpacked/*.exe | Select-Object -First 1
+          if (!$exe) { throw 'No packaged executable' }
+          foreach ($arg in @('--smoke-test','--smoke-restore')) {
+            $p = Start-Process -FilePath $exe.FullName -ArgumentList $arg -PassThru
+            if (!$p.WaitForExit(60000)) { $p.Kill(); throw 'Packaged smoke timed out' }
+            if ($p.ExitCode -ne 0) { throw "Packaged smoke failed: $($p.ExitCode)" }
+          }
+      - name: Record SHA256
+        shell: pwsh
+        run: Get-ChildItem release/*.exe | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Set-Content release/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-windows-candidates
+          path: |
+            release/*.exe
+            release/SHA256SUMS.txt
+          if-no-files-found: error

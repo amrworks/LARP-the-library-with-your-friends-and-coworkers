@@ -9,6 +9,10 @@ const pending=new Map();
 const page=path.join(__dirname,'../dist/index.html');
 const allowed=pathToFileURL(page).href;
 let folder;
+const smoke=process.argv.includes('--smoke-test');
+const smokeRestore=process.argv.includes('--smoke-restore');
+const smokeMode=smoke||smokeRestore;
+if(smokeMode) app.setPath('userData',path.resolve(process.env.LARP_SMOKE_DATA||path.join(app.getPath('temp'),'larp-smoke-'+process.pid)));
 function request(command){
  if(!worker||!ready) return Promise.reject(Error('Local data service is unavailable.'));
  return new Promise((resolve,reject)=>{
@@ -66,18 +70,45 @@ function windows(){
  ipcMain.handle('library:open',guard(showMain));
  ipcMain.handle('library:ghost',guard(()=>{setGhost(!ghost);return ghost;}));
  ipcMain.handle('library:quit',guard(()=>app.quit()));
- main.loadFile(page);
- overlay.loadFile(page,{hash:'overlay'});
+ const loaded=Promise.all([main.loadFile(page),overlay.loadFile(page,{hash:'overlay'})]);
  tray=new Tray(icon);tray.setToolTip('LARP the library');tray.on('double-click',showMain);updateTray();
  const shortcuts={'CommandOrControl+Shift+O':toggleOverlay,'CommandOrControl+Shift+Space':()=>act({type:'toggle'}),'CommandOrControl+Shift+M':()=>act({type:'volume',volume:latest?.volume?0:.2}),'CommandOrControl+Shift+G':()=>setGhost(!ghost)};
  const unavailable=Object.entries(shortcuts).filter(([key,fn])=>!globalShortcut.register(key,fn)).map(([key])=>key);
  if(unavailable.length)main.once('show',()=>dialog.showMessageBox(main,{type:'info',message:'Some shortcuts are unavailable. Tray controls still work.',detail:unavailable.join(', ')}));
  powerMonitor.on('suspend',()=>{request({type:'pause'}).catch(console.error);});
+ if(smokeMode) loaded.then(runSmoke).catch(e=>{console.error(e);app.exit(1);});
+}
+async function runSmoke(){
+ const assert=require('node:assert/strict');
+ const script=async(w,code)=>w.webContents.executeJavaScript(code);
+ const timeout=setTimeout(()=>{console.error('Smoke test timed out');app.exit(1);},20000);
+ try{
+  const state=await script(main,'window.library.get()');
+  assert.equal(state.version,1);
+  if(smokeRestore){assert.ok(state.tasks.some(t=>t.text==='Smoke test task'));assert.equal(state.timer.status,'paused');}
+  else{
+   await script(main,"window.library.command({type:'addTask',text:'Smoke test task'})");
+   const fromOverlay=await script(overlay,'window.library.get()');
+   assert.ok(fromOverlay.tasks.some(t=>t.text==='Smoke test task'));
+   await script(overlay,"window.library.command({type:'toggle'})");
+   assert.equal((await script(main,'window.library.get()')).timer.status,'running');
+   await script(main,'window.library.overlay()');
+   assert.equal(overlay.isVisible(),true);
+   await script(overlay,'window.library.ghost()');
+   assert.equal(ghost,true);
+   setGhost(false);
+   await script(main,'window.library.overlay()');
+   assert.equal(overlay.isVisible(),false);
+   await script(main,"window.library.command({type:'pause'})");
+  }
+  console.log('Desktop IPC, SQLite '+(smokeRestore?'restart recovery':'shared state and overlay API')+' smoke passed');
+  clearTimeout(timeout);app.quit();
+ }catch(e){clearTimeout(timeout);console.error(e);app.exit(1);}
 }
 if(!app.requestSingleInstanceLock()){app.quit();}else{
  app.on('second-instance',()=>{if(main)showMain();});
  app.whenReady().then(async()=>{
-  folder=process.env.PORTABLE_EXECUTABLE_DIR?path.join(process.env.PORTABLE_EXECUTABLE_DIR,'larp-library-data'):app.getPath('userData');
+  folder=!smokeMode&&process.env.PORTABLE_EXECUTABLE_DIR?path.join(process.env.PORTABLE_EXECUTABLE_DIR,'larp-library-data'):app.getPath('userData');
   fs.mkdirSync(folder,{recursive:true});
   await startStorage();windows();
  }).catch(e=>{dialog.showErrorBox('Could not open your library',e.message+'\nCheck the data directory permissions. Existing data has not been reset.');quitting=true;app.quit();});
