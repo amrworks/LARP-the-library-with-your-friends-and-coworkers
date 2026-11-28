@@ -25,3 +25,11 @@ Multiplayer requires authorization, concurrency, reconnect, isolation, input lim
 [CI run 46155967037](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/actions/runs/46155967037) passed on revision 41bd772. The Windows runner installed from the generated NSIS setup, launched each distributed edition with a separate profile, restored the saved notebook on restart, and uploaded both executables with checksums. All 14 domain tests passed. The portable edition also launched and reopened its SQLite profile on a local Windows PC. The main reading room rendered, and selecting Desk Strip created a second window.
 
 Physical click-through, focus preservation, tray controls, audio playback, OS sleep and cross-monitor scaling still need hands-on verification. The local test machine exposed one display. npm audit reported six moderate development-tool findings associated with minimatch in the packaging dependency tree.
+
+### Coworking beta
+
+Revision 57a5fa0 includes 20 passing domain and integration tests. In a loopback test, 50 authenticated reader sessions saw the same noticeboard and obtained eight distinct desks. This measures contention during a short run. The dedicated room process recovered its SQLite board after restart.
+
+The Windows smoke test opens independent host and guest browser windows, joins a classroom, claims a seat, starts a group timer, receives a board update and leaves. The local unpacked and portable editions passed with disposable profiles. A separate focused-window check completed guest joining and seat selection using the keyboard, then verified the guest document fit 320 px and 390 px viewports. The README screenshot shows the running guest UI with two test readers.
+
+Remaining acceptance work includes a physical LAN trial, OS sleep, cross-monitor scaling and click-through, assistive technology testing, longer sessions and release review. Room palettes share the existing floor plan. Dedicated long-lived member accounts and the wider community content catalog remain on the roadmap.
