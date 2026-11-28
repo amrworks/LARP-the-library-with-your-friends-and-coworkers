@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld('library',{
  open:()=>ipcRenderer.invoke('library:open'),
  ghost:()=>ipcRenderer.invoke('library:ghost'),
  quit:()=>ipcRenderer.invoke('library:quit'),
+ exportData:()=>ipcRenderer.invoke('library:export'),
  subscribe:callback=>{const listener=(_event,state)=>callback(state);ipcRenderer.on('library:state',listener);return()=>ipcRenderer.removeListener('library:state',listener);}
 });

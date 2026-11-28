@@ -2,7 +2,7 @@
 export const MAX_DURATION = 240 * 60 * 1000;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 export function initialState() {
-  return {version:1, timer:{mode:'focus',status:'idle',duration:25*60000,elapsed:0,startedAt:null,id:null},tasks:[],history:[],seat:1,lighting:'evening',volume:0,sound:'rain',minimal:false};
+  return {version:1, timer:{mode:'focus',status:'idle',duration:25*60000,elapsed:0,startedAt:null,id:null},tasks:[],history:[],notebook:'',seat:1,lighting:'evening',volume:0,sound:'rain',minimal:false};
 }
 export function elapsed(timer, now) {
   const running = timer.status === 'running' && timer.startedAt !== null ? Math.max(0, now-timer.startedAt) : 0;
@@ -20,6 +20,11 @@ export function complete(state, now) {
 }
 export function tick(state,now) {
   return state.timer.status==='running' && elapsed(state.timer,now)>=(state.timer.mode==='stopwatch'?MAX_DURATION:state.timer.duration) ? complete(state,now) : state;
+}
+export function checkpoint(state,now){
+  const next=tick(state,now);
+  if(next!==state||next.timer.status!=='running'||now-next.timer.startedAt<30000) return next;
+  return {...next,timer:{...next.timer,elapsed:elapsed(next.timer,now),startedAt:now}};
 }
 export function recover(state) {
   // Unknown elapsed time across an unexpected exit is never credited.
@@ -50,6 +55,14 @@ export function transition(state, cmd, now, id) {
       if(!text||text.length>160||state.tasks.length>=30) throw Error('Enter a task of 1–160 characters (maximum 30 tasks).');
       return {...state,tasks:[...state.tasks,{id,text,done:false}]};
     }
+    case 'editTask': {
+      const text=typeof cmd.text==='string'?cmd.text.trim():'';
+      if(!text||text.length>160) throw Error('Enter a task of 1–160 characters.');
+      return {...state,tasks:state.tasks.map(x=>x.id===cmd.id?{...x,text}:x)};
+    }
+    case 'notebook':
+      if(typeof cmd.text!=='string'||cmd.text.length>20000) throw Error('Notes must be at most 20,000 characters.');
+      return {...state,notebook:cmd.text};
     case 'toggleTask': return {...state,tasks:state.tasks.map(x=>x.id===cmd.id?{...x,done:!x.done}:x)};
     case 'deleteTask': return {...state,tasks:state.tasks.filter(x=>x.id!==cmd.id)};
     case 'seat':

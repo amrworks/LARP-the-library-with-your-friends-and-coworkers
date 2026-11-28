@@ -5,7 +5,7 @@ const { mkdirSync } = require('node:fs');
 const { dirname } = require('node:path');
 const port=process.parentPort;
 (async()=>{
- const {initialState,recover,transition,tick}=await import('../core/focus.mjs');
+ const {initialState,recover,transition,checkpoint}=await import('../core/focus.mjs');
  mkdirSync(dirname(process.argv[2]),{recursive:true});
  const db=new DatabaseSync(process.argv[2]);
  db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS personal_state (id INTEGER PRIMARY KEY CHECK(id=1), json TEXT NOT NULL);');
@@ -17,17 +17,19 @@ const port=process.parentPort;
  function save(next){if(next!==state){write.run(JSON.stringify(next));state=next;port.postMessage({kind:'state',state});}}
  write.run(JSON.stringify(state));
  let wall=Date.now(), mono=performance.now();
- const timer=setInterval(()=>{
-  try{const now=Date.now(),m=performance.now();const delta=now-wall-(m-mono);
+ function checkClock(){const now=Date.now(),m=performance.now();const delta=now-wall-(m-mono);
   // A discontinuous clock must not award focus time.
   if(Math.abs(delta)>5000 && state.timer.status==='running') save(recover(state));
-  else save(tick(state,now));
+  else save(checkpoint(state,now));
   wall=now;mono=m;
-  }catch(error){port.postMessage({kind:'error',error:String(error)});}
+ }
+ const timer=setInterval(()=>{
+  try{checkClock();}catch(error){port.postMessage({kind:'error',error:String(error)});}
  },500);
  port.on('message',({data})=>{
   const {requestId,command}=data;
   try{
+   checkClock();
    if(command?.type==='shutdown'){clearInterval(timer);save(transition(state,{type:'pause'},Date.now(),randomUUID()));db.close();port.postMessage({kind:'reply',requestId,state});process.exit(0);return;}
    if(command?.type!=='get') save(transition(state,command,Date.now(),randomUUID()));
    port.postMessage({kind:'reply',requestId,state});

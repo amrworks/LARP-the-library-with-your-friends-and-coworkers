@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialState,transition,remaining,tick,recover} from '../core/focus.mjs';
+import {initialState,transition,remaining,tick,recover,checkpoint} from '../core/focus.mjs';
 const cmd=(s,c,n=0,id='session')=>transition(s,c,n,id);
 test('timestamp countdown survives delayed ticks',()=>{const s=cmd(initialState(),{type:'toggle'},1000);assert.equal(remaining(s.timer,61000),24*60000);});
 test('pause and resume count only active time',()=>{let s=cmd(initialState(),{type:'toggle'},1000);s=cmd(s,{type:'pause'},61000);assert.equal(remaining(s.timer,999000),24*60000);s=cmd(s,{type:'toggle'},1000000);assert.equal(remaining(s.timer,1060000),23*60000);});
@@ -9,3 +9,6 @@ test('recovery does not credit uncertain time',()=>{let s=cmd(initialState(),{ty
 test('breaks do not inflate focus history',()=>{let s=cmd(initialState(),{type:'mode',mode:'break',minutes:5});s=cmd(s,{type:'toggle'},1000);s=tick(s,301000);assert.equal(s.history.length,0);});
 test('invalid commands are rejected',()=>{assert.throws(()=>cmd(initialState(),{type:'mode',mode:'focus',minutes:0}));assert.throws(()=>cmd(initialState(),{type:'volume',volume:NaN}));assert.throws(()=>cmd(initialState(),{type:'seat',seat:99}));});
 test('tasks can be created, checked and removed',()=>{let s=cmd(initialState(),{type:'addTask',text:' Read '},0,'task');assert.equal(s.tasks[0].text,'Read');s=cmd(s,{type:'toggleTask',id:'task'});assert.equal(s.tasks[0].done,true);s=cmd(s,{type:'deleteTask',id:'task'});assert.equal(s.tasks.length,0);});
+test('checkpoints preserve confirmed time through a crash',()=>{let s=cmd(initialState(),{type:'toggle'},1000);s=checkpoint(s,31000);assert.equal(s.timer.elapsed,30000);s=recover(s);assert.equal(remaining(s.timer,9999999),1470000);});
+test('checkpoint completes rather than overflowing a timer',()=>{let s=cmd(initialState(),{type:'mode',mode:'focus',minutes:1});s=cmd(s,{type:'toggle'},1000);s=checkpoint(s,61000);assert.equal(s.history[0].duration,60000);assert.equal(s.timer.status,'completed');});
+test('editing a task and saving private notes are bounded',()=>{let s=cmd(initialState(),{type:'addTask',text:'Draft'},0,'task');s=cmd(s,{type:'editTask',id:'task',text:'Revised'});assert.equal(s.tasks[0].text,'Revised');s=cmd(s,{type:'notebook',text:'Private reflection'});assert.equal(s.notebook,'Private reflection');assert.throws(()=>cmd(s,{type:'notebook',text:'x'.repeat(20001)}));});

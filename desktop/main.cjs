@@ -70,6 +70,13 @@ function windows(){
  ipcMain.handle('library:open',guard(showMain));
  ipcMain.handle('library:ghost',guard(()=>{setGhost(!ghost);return ghost;}));
  ipcMain.handle('library:quit',guard(()=>app.quit()));
+ ipcMain.handle('library:export',guard(async()=>{
+  const state=await request({type:'get'});
+  const result=await dialog.showSaveDialog(main,{title:'Export private library data',defaultPath:'larp-library-export.json',filters:[{name:'JSON',extensions:['json']}]});
+  if(result.canceled||!result.filePath)return false;
+  await fs.promises.writeFile(result.filePath,JSON.stringify({exportedAt:new Date().toISOString(),state},null,2),'utf8');
+  return true;
+ }));
  const loaded=Promise.all([main.loadFile(page),overlay.loadFile(page,{hash:'overlay'})]);
  tray=new Tray(icon);tray.setToolTip('LARP the library');tray.on('double-click',showMain);updateTray();
  const shortcuts={'CommandOrControl+Shift+O':toggleOverlay,'CommandOrControl+Shift+Space':()=>act({type:'toggle'}),'CommandOrControl+Shift+M':()=>act({type:'volume',volume:latest?.volume?0:.2}),'CommandOrControl+Shift+G':()=>setGhost(!ghost)};

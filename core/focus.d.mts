@@ -1,12 +1,13 @@
 export type Mode='focus'|'break'|'stopwatch';
 export type Timer={mode:Mode;status:'idle'|'running'|'paused'|'completed';duration:number;elapsed:number;startedAt:number|null;id:string|null};
-export type State={version:number;timer:Timer;tasks:{id:string;text:string;done:boolean}[];history:{id:string;mode:Mode;duration:number;completedAt:number}[];seat:number;lighting:'morning'|'evening'|'midnight';volume:number;sound:'rain'|'brown';minimal:boolean};
-export type Command={type:'toggle'|'pause'|'finish'|'reset'|'minimal'}|{type:'mode';mode:Mode;minutes:number}|{type:'addTask';text:string}|{type:'toggleTask'|'deleteTask';id:string}|{type:'seat';seat:number}|{type:'lighting';lighting:State['lighting']}|{type:'volume';volume:number}|{type:'sound';sound:State['sound']};
+export type State={version:number;notebook?:string;timer:Timer;tasks:{id:string;text:string;done:boolean}[];history:{id:string;mode:Mode;duration:number;completedAt:number}[];seat:number;lighting:'morning'|'evening'|'midnight';volume:number;sound:'rain'|'brown';minimal:boolean};
+export type Command={type:'toggle'|'pause'|'finish'|'reset'|'minimal'}|{type:'mode';mode:Mode;minutes:number}|{type:'addTask'|'notebook';text:string}|{type:'editTask';id:string;text:string}|{type:'toggleTask'|'deleteTask';id:string}|{type:'seat';seat:number}|{type:'lighting';lighting:State['lighting']}|{type:'volume';volume:number}|{type:'sound';sound:State['sound']};
 export const MAX_DURATION:number;
 export function initialState():State;
 export function elapsed(t:Timer,now:number):number;
 export function remaining(t:Timer,now:number):number;
 export function complete(s:State,now:number):State;
 export function tick(s:State,now:number):State;
+export function checkpoint(s:State,now:number):State;
 export function recover(s:State):State;
 export function transition(s:State,c:Command,now:number,id:string):State;
