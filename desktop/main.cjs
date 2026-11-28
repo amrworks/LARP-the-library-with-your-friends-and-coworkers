@@ -92,7 +92,7 @@ async function runSmoke(){
  try{
   const state=await script(main,'window.library.get()');
   assert.equal(state.version,1);
-  if(smokeRestore){assert.ok(state.tasks.some(t=>t.text==='Smoke test task'));assert.equal(state.timer.status,'paused');}
+  if(smokeRestore){assert.ok(state.tasks.some(t=>t.text==='Smoke test task'));assert.equal(state.timer.status,'paused');assert.equal(state.notebook,'Restored from backup');}
   else{
    await script(main,"window.library.command({type:'addTask',text:'Smoke test task'})");
    const fromOverlay=await script(overlay,'window.library.get()');
@@ -106,7 +106,11 @@ async function runSmoke(){
    setGhost(false);
    await script(main,'window.library.overlay()');
    assert.equal(overlay.isVisible(),false);
-   await script(main,"window.library.command({type:'pause'})");
+   const paused=await script(main,"window.library.command({type:'pause'})");
+   const backup={state:{...paused,notebook:'Restored from backup'}};
+   await script(main,'window.library.command('+JSON.stringify({type:'restore',backup})+')');
+   assert.equal((await script(overlay,'window.library.get()')).notebook,backup.state.notebook);
+   assert.ok(await script(main,"document.body.innerText.includes('Recent focus sessions')"));
   }
   console.log('Desktop IPC, SQLite '+(smokeRestore?'restart recovery':'shared state and overlay API')+' smoke passed');
   clearTimeout(timeout);app.quit();

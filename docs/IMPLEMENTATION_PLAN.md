@@ -11,3 +11,11 @@ Canonical product: LARP the library with your friends and coworkers.
 6. Release: threat model, tests, documentation, benchmarks, accessibility, packaging and release workflow.
 
 Track actual implementation and verification separately. Do not mark a milestone complete until its exit criteria are evidenced. Keep draft PRs and avoid public release until reviewed.
+
+### Personal library verification, 2026-11-28
+
+- [x] Lock npm dependencies and use npm ci in Windows CI.
+- [x] Restore version 1 JSON exports or clear personal data after confirmation. Validate before replacement and pause restored running timers at their saved checkpoints.
+- [x] Show the last 20 focus sessions and offer 15-, 25- and 50-minute presets.
+- [x] Run 14 domain tests, native syntax checks, the production build, and Windows Electron development smoke with disposable SQLite storage. Verified that the overlay saw restored data and the notebook survived relaunch.
+- [ ] Verify physical pointer click-through, focus preservation, tray interaction and monitor transitions in a Windows desktop session. Later milestones and public release remain open.

@@ -12,3 +12,11 @@ test('tasks can be created, checked and removed',()=>{let s=cmd(initialState(),{
 test('checkpoints preserve confirmed time through a crash',()=>{let s=cmd(initialState(),{type:'toggle'},1000);s=checkpoint(s,31000);assert.equal(s.timer.elapsed,30000);s=recover(s);assert.equal(remaining(s.timer,9999999),1470000);});
 test('checkpoint completes rather than overflowing a timer',()=>{let s=cmd(initialState(),{type:'mode',mode:'focus',minutes:1});s=cmd(s,{type:'toggle'},1000);s=checkpoint(s,61000);assert.equal(s.history[0].duration,60000);assert.equal(s.timer.status,'completed');});
 test('editing a task and saving private notes are bounded',()=>{let s=cmd(initialState(),{type:'addTask',text:'Draft'},0,'task');s=cmd(s,{type:'editTask',id:'task',text:'Revised'});assert.equal(s.tasks[0].text,'Revised');s=cmd(s,{type:'notebook',text:'Private reflection'});assert.equal(s.notebook,'Private reflection');assert.throws(()=>cmd(s,{type:'notebook',text:'x'.repeat(20001)}));});
+test('pause at the deadline and repeated start requests never create a second timer',()=>{
+  let state=cmd(initialState(),{type:'start'},0,'first');
+  state=cmd(state,{type:'start'},60000,'second');
+  assert.equal(state.timer.id,'first');
+  state=cmd(state,{type:'pause'},1500000);
+  assert.equal(state.timer.status,'completed');
+  assert.equal(state.history.length,1);
+});

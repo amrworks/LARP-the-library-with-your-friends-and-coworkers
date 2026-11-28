@@ -1,3 +1,4 @@
+import { restoreBackup } from './backup.mjs';
 // Pure, deterministic domain transitions. The caller supplies timestamps.
 export const MAX_DURATION = 240 * 60 * 1000;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -35,6 +36,11 @@ export function transition(state, cmd, now, id) {
   state=tick(state,now);
   const t=state.timer;
   switch(cmd.type){
+    case 'restore': return restoreBackup(cmd.backup);
+    case 'start':
+      if(t.status==='running') return state;
+      if(t.status==='paused') return {...state,timer:{...t,status:'running',startedAt:now}};
+      return {...state,timer:{...t,status:'running',elapsed:0,startedAt:now,id}};
     case 'toggle':
       if(t.status==='running') return {...state,timer:{...t,elapsed:elapsed(t,now),status:'paused',startedAt:null}};
       if(t.status==='paused') return {...state,timer:{...t,status:'running',startedAt:now}};
