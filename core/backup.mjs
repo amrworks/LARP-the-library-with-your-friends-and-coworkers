@@ -1,3 +1,4 @@
+import { readCollection } from './rooms.mjs';
 import { MAX_DURATION, recover } from './focus.mjs';
 
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
@@ -34,12 +35,13 @@ export function restoreBackup(backup) {
     requireValid(typeof text === 'string' && text.trim() && text.length <= 160 && typeof done === 'boolean');
     return {id,text,done};
   });
-  const history = mapUnique(s.history, ({id,mode,duration,completedAt}) => {
+  const history = mapUnique(s.history, ({id,mode,duration,completedAt,room}) => {
     requireValid(['focus','stopwatch'].includes(mode) && integer(duration,1,MAX_DURATION) && timestamp(completedAt));
     requireValid(t.status === 'completed' || id !== t.id);
-    return {id,mode,duration,completedAt};
+    requireValid(room===undefined || (typeof room==='string' && room.length<=80));
+    return {id,mode,duration,completedAt,...(room?{room}:{})};
   });
   const timer = {id:t.id, mode:t.mode, status:t.status, duration:t.duration, elapsed:t.elapsed, startedAt:t.startedAt};
-  return recover({version:1, timer, tasks, history, notebook:s.notebook ?? '', seat:s.seat,
+  return recover({version:1,...readCollection(s), timer, tasks, history, notebook:s.notebook ?? '', seat:s.seat,
     lighting:s.lighting, minimal:s.minimal, sound:s.sound, volume:s.volume});
 }

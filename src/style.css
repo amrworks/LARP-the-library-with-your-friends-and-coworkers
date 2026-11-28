@@ -4,3 +4,7 @@
 .personal-data label {display:grid;gap:6px;max-width:100%}
 .personal-data input {max-width:100%}
 .presets {display:flex;justify-content:center;gap:6px;margin-bottom:12px}
+.host-panel summary{cursor:pointer;font:24px Georgia,serif;color:var(--gold)}
+.host-panel form,.host-panel label{display:grid;gap:8px}
+.host-panel form,.host-panel h3,.host-panel .notebook-actions{margin-top:14px}
+.host-panel p{color:var(--muted);line-height:1.5;margin:8px 0}

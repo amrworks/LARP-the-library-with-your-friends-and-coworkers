@@ -1,8 +1,12 @@
 # LARP the library with your friends and coworkers
 
-A private, camera-free place to focus. Start with a quiet desk of your own; the project will grow into a self-hosted coworking library for friends, study groups, classrooms and teams.
+Work at a private desk or invite people into a shared reading room. Friends can join from a browser, choose desks, follow the host’s focus timer and pin a reading plan for the next session.
 
-**Status: personal alpha.** Windows CI installed the app and verified startup and SQLite recovery for both the installed and portable editions. Physical multi-monitor testing and multiplayer are pending. No central accounts or telemetry.
+## Work together
+
+On Windows, open **Work together**, choose a trusted private network, and select **Open shared library**. Use **Enter as host** for your own seat and **Copy guest link** for everyone else. The Desk Strip can follow the shared clock while you work in another app. A dedicated Node or Docker host can keep a room available after your desktop closes. [Hosting instructions](docs/HOSTING.md)
+
+**Status: coworking beta.** Windows CI installed the app and verified startup and SQLite recovery for both the installed and portable editions. The alpha ZIP below predates shared rooms. Physical multi-monitor and separate-device LAN acceptance are pending. No central accounts or telemetry.
 
 ## Download for Windows
 
@@ -37,7 +41,7 @@ For a browser preview of the personal library, run `npm run dev`. To create Wind
 - Original SVG reading room with eight selectable desks and lighting.
 - Focus, break, and stopwatch modes; timestamp-based pause/resume and history.
 - Private editable checkout tasks, notebook, validated backup restore, confirmed data clearing, recent session history, and daily focus totals.
-- Two locally generated ambient noise settings.
+- Local rain and brown noise, three room palettes, palette import/export, and a personal library passport.
 - Desktop Desk Strip, tray and shortcuts.
 - File-backed personal SQLite state in an Electron utility process; browser preview uses local storage.
 
@@ -47,4 +51,4 @@ Data is local, stored in the OS user-data directory, or in `larp-library-data/` 
 
 ## Roadmap
 
-See [ROADMAP](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/blob/build/personal-library/docs/ROADMAP.md), [architecture](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/blob/build/personal-library/docs/ARCHITECTURE.md) and [Codex handoff](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/blob/build/personal-library/docs/CODEX_HANDOFF.md). Contributions are welcome, but the initial priority is verifying the personal experience and packaged desktop behavior. Do not expose a server to the internet until the multiplayer security gates are complete.
+See [ROADMAP](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/blob/build/personal-library/docs/ROADMAP.md), [architecture](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/blob/build/personal-library/docs/ARCHITECTURE.md) and [Codex handoff](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/blob/build/personal-library/docs/CODEX_HANDOFF.md). Contributions are welcome, but the initial priority is verifying the personal experience and packaged desktop behavior. Use a trusted private network for desktop hosting. See the hosting guide for HTTPS reverse-proxy configuration.

@@ -8,6 +8,7 @@ let main,overlay,tray,worker,quitting=false,ghost=false,ready=false,latest;
 const pending=new Map();
 const page=path.join(__dirname,'../dist/index.html');
 const allowed=pathToFileURL(page).href;
+let hosting;
 let folder;
 const smoke=process.argv.includes('--smoke-test');
 const smokeRestore=process.argv.includes('--smoke-restore');
@@ -60,6 +61,7 @@ function windows(){
  main=new BrowserWindow({width:1200,height:820,minWidth:760,minHeight:600,show:false,backgroundColor:'#211b16',icon,webPreferences:{...preferences,backgroundThrottling:false}});
  overlay=new BrowserWindow({width:350,height:76,...position(),show:false,frame:false,transparent:true,alwaysOnTop:true,skipTaskbar:true,resizable:false,hasShadow:false,webPreferences:preferences});
  secure(main);secure(overlay);
+ hosting=require('./hosting.cjs').registerHosting({ipcMain,guard,utilityProcess,shell:require('electron').shell,folder});
  main.on('close',e=>{if(!quitting){e.preventDefault();main.hide();}});
  main.once('ready-to-show',()=>main.show());
  overlay.on('moved',savePosition);
@@ -107,6 +109,7 @@ async function runSmoke(){
    await script(main,'window.library.overlay()');
    assert.equal(overlay.isVisible(),false);
    const paused=await script(main,"window.library.command({type:'pause'})");
+   await require('./room-smoke.cjs').smokeRoom({main,BrowserWindow,script,hosting});
    const backup={state:{...paused,notebook:'Restored from backup'}};
    await script(main,'window.library.command('+JSON.stringify({type:'restore',backup})+')');
    assert.equal((await script(overlay,'window.library.get()')).notebook,backup.state.notebook);
@@ -123,5 +126,5 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
   fs.mkdirSync(folder,{recursive:true});
   await startStorage();windows();
  }).catch(e=>{dialog.showErrorBox('Could not open your library',e.message+'\nCheck the data directory permissions. Existing data has not been reset.');quitting=true;app.quit();});
- app.on('before-quit',e=>{if(quitting)return;e.preventDefault();quitting=true;savePosition();globalShortcut.unregisterAll();request({type:'shutdown'}).catch(console.error).finally(()=>{worker?.kill();app.quit();});});
+ app.on('before-quit',e=>{if(quitting)return;e.preventDefault();if(hosting?.active() && dialog.showMessageBoxSync(main,{type:'question',message:'Close the shared library and disconnect its guests?',buttons:['Keep hosting','Quit'],defaultId:0,cancelId:0})!==1)return;hosting?.stop();quitting=true;savePosition();globalShortcut.unregisterAll();request({type:'shutdown'}).catch(console.error).finally(()=>{worker?.kill();app.quit();});});
 }

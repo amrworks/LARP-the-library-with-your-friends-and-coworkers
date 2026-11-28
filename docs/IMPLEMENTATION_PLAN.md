@@ -19,3 +19,12 @@ Track actual implementation and verification separately. Do not mark a milestone
 - [x] Show the last 20 focus sessions and offer 15-, 25- and 50-minute presets.
 - [x] Run 14 domain tests, native syntax checks, the production build, and Windows Electron development smoke with disposable SQLite storage. Verified that the overlay saw restored data and the notebook survived relaunch.
 - [ ] Verify physical pointer click-through, focus preservation, tray interaction and monitor transitions in a Windows desktop session. Later milestones and public release remain open.
+
+### Coworking beta
+
+- [x] Desktop utility-process host and dedicated Node entry point using a separate SQLite board store.
+- [x] Browser invitations, exclusive desks, temporary sessions, visible availability, host controls and a synchronized focus/break clock.
+- [x] Shared timer in the Desk Strip, quiet opt-in coffee, classroom restrictions, notices, HTTPS resources and scheduled sessions with calendar export.
+- [x] Local palette import/export and room passport with version 1 personal backup compatibility.
+- [x] Automated host/guest integration, dedicated process restart, and actual sandboxed browser guest UI tests.
+- [ ] Separate-device network and usability trials, extended load and accessibility testing, cross-monitor acceptance, broader community content and release review.

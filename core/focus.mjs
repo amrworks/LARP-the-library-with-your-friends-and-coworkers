@@ -1,9 +1,10 @@
+import {original,selected,available,readCollection} from './rooms.mjs';
 import { restoreBackup } from './backup.mjs';
 // Pure, deterministic domain transitions. The caller supplies timestamps.
 export const MAX_DURATION = 240 * 60 * 1000;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 export function initialState() {
-  return {version:1, timer:{mode:'focus',status:'idle',duration:25*60000,elapsed:0,startedAt:null,id:null},tasks:[],history:[],notebook:'',seat:1,lighting:'evening',volume:0,sound:'rain',minimal:false};
+  return {version:1,packs:[],activeRoom:original.id, timer:{mode:'focus',status:'idle',duration:25*60000,elapsed:0,startedAt:null,id:null},tasks:[],history:[],notebook:'',seat:1,lighting:'evening',volume:0,sound:'rain',minimal:false};
 }
 export function elapsed(timer, now) {
   const running = timer.status === 'running' && timer.startedAt !== null ? Math.max(0, now-timer.startedAt) : 0;
@@ -16,7 +17,7 @@ export function complete(state, now) {
   const t=state.timer;
   if(t.status!=='running' && t.status!=='paused') return state;
   const duration=elapsed(t,now);
-  const history=t.mode==='break'||duration===0||state.history.some(h=>h.id===t.id) ? state.history : [...state.history,{id:t.id,mode:t.mode,duration,completedAt:now}];
+  const history=t.mode==='break'||duration===0||state.history.some(h=>h.id===t.id) ? state.history : [...state.history,{id:t.id,mode:t.mode,duration,completedAt:now,room:selected(state).name}];
   return {...state,history,timer:{...t,status:'completed',elapsed:duration,startedAt:null}};
 }
 export function tick(state,now) {
@@ -36,6 +37,15 @@ export function transition(state, cmd, now, id) {
   state=tick(state,now);
   const t=state.timer;
   switch(cmd.type){
+    case 'room':
+      if(!available(state).some(p=>p.id===cmd.id))throw Error('Choose an available room.');
+      return {...state,activeRoom:cmd.id};
+    case 'importPack':
+      return {...state,...readCollection({packs:[...(state.packs||[]),cmd.pack],activeRoom:cmd.pack?.id})};
+    case 'removePack': {
+      const packs=(state.packs||[]).filter(p=>p.id!==cmd.id);
+      return {...state,packs,activeRoom:state.activeRoom===cmd.id?original.id:state.activeRoom};
+    }
     case 'restore': return restoreBackup(cmd.backup);
     case 'start':
       if(t.status==='running') return state;
