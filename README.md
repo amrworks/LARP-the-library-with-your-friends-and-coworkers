@@ -2,11 +2,11 @@
 
 A private, camera-free place to focus. Start with a quiet desk of your own; the project will grow into a self-hosted coworking library for friends, study groups, classrooms and teams.
 
-**Status: personal alpha.** Automated Windows build and packaged runtime smoke checks have passed for the previous development commit. Manual portable/installer testing and multiplayer are still pending. No central accounts or telemetry.
+**Status: personal alpha.** Windows CI installed the app and verified startup and SQLite recovery for both the installed and portable editions. Physical multi-monitor testing and multiplayer are pending. No central accounts or telemetry.
 
 ## Download for Windows
 
-[![Download Windows alpha (ZIP)](https://img.shields.io/badge/Download-Windows%20alpha%20%28ZIP%29-795c3c?style=for-the-badge&logo=windows)](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/actions/runs/46152921776/artifacts/15266866065)
+[![Download Windows alpha (ZIP)](https://img.shields.io/badge/Download-Windows%20alpha%20%28ZIP%29-795c3c?style=for-the-badge&logo=windows)](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/actions/runs/46155967037/artifacts/15267652709)
 [![All releases](https://img.shields.io/badge/GitHub-Releases-24292f?style=for-the-badge&logo=github)](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/releases)
 
 The alpha ZIP is a GitHub Actions artifact (GitHub sign-in required; expires). It contains unsigned portable and installer candidates plus SHA-256 checksums. Extract it before use. These are development candidates, not a production release.
@@ -36,7 +36,7 @@ For a browser preview of the personal library, run `npm run dev`. To create Wind
 
 - Original SVG reading room with eight selectable desks and lighting.
 - Focus, break, and stopwatch modes; timestamp-based pause/resume and history.
-- Private editable checkout tasks, notebook, data export, and daily focus totals.
+- Private editable checkout tasks, notebook, validated backup restore, confirmed data clearing, recent session history, and daily focus totals.
 - Two locally generated ambient noise settings.
 - Desktop Desk Strip, tray and shortcuts.
 - File-backed personal SQLite state in an Electron utility process; browser preview uses local storage.
