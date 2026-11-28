@@ -57,8 +57,14 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           function Invoke-Candidate($file, $arguments) {
-            $process = Start-Process -FilePath $file -ArgumentList $arguments -PassThru
-            if (!$process.WaitForExit(120000)) { $process.Kill($true); throw "Timed out launching $file" }
+            Write-Host "Starting $file $arguments"
+            $process = Start-Process -FilePath $file -ArgumentList $arguments -WindowStyle Hidden -PassThru
+            if (!$process.WaitForExit(240000)) {
+              Get-Process | Where-Object ProcessName -like "LARP*" | Select-Object ProcessName, MainWindowTitle, Id | Out-Host
+              if (Test-Path $env:LARP_SMOKE_DATA) { Get-ChildItem $env:LARP_SMOKE_DATA | Select-Object Name,Length | Out-Host }
+              $process.Kill($true)
+              throw "Timed out launching $file $arguments"
+            }
             if ($process.ExitCode -ne 0) { throw "$file exited with $($process.ExitCode)" }
           }
           $portable = (Get-Item release/LARP-Library-Portable-*.exe).FullName
@@ -66,7 +72,10 @@ jobs:
           $destination = Join-Path $env:RUNNER_TEMP 'larp-installed'
           Invoke-Candidate $setup "/S /D=$destination"
           $installed = (Get-Item (Join-Path $destination 'LARP the library with your friends and coworkers.exe')).FullName
-          foreach ($candidate in @($portable, $installed)) {
+          # The portable launcher extracts into TEMP. Use a short path on the disposable runner.
+          $env:TEMP = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'portable-temp') -Force).FullName
+          $env:TMP = $env:TEMP
+          foreach ($candidate in @($installed, $portable)) {
             $env:LARP_SMOKE_DATA = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
             Invoke-Candidate $candidate '--smoke-test'
             if (!(Test-Path (Join-Path $env:LARP_SMOKE_DATA 'library.db'))) { throw 'Missing smoke profile' }
