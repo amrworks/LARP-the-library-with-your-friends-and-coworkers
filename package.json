@@ -1,0 +1,55 @@
+{
+  "name": "larp-the-library",
+  "version": "0.1.0-alpha.1",
+  "description": "LARP the library with your friends and coworkers",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "start": "npm run build && electron .",
+    "test": "node --test tests/*.test.mjs",
+    "package:win": "npm run build && electron-builder --win --publish never"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.15.6",
+    "vite": "^7.0.0",
+    "typescript": "~5.9.3",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0"
+  },
+  "build": {
+    "appId": "works.amr.larplibrary",
+    "productName": "LARP the library with your friends and coworkers",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "core/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    },
+    "portable": {
+      "artifactName": "LARP-Library-Portable-${version}.${ext}"
+    },
+    "nsis": {
+      "artifactName": "LARP-Library-Setup-${version}.${ext}"
+    }
+  }
+}
