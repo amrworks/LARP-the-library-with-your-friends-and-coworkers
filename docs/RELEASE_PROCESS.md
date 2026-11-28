@@ -1,0 +1,5 @@
+# Release process
+
+The README provides an immediately available CI artifact for development and stable release URLs for future published builds. GitHub Actions artifact ZIP requires sign-in and expires. Stable release direct URLs are not live until a non-prerelease release exists. For prereleases link directly to /releases/download/<tag>/LARP-Library-Portable.exe and /releases/download/<tag>/LARP-Library-Setup.exe after publication.
+
+Before creating a version tag: verify actual portable and installer launch, native interactions, data persistence/restore, relevant security and acceptance checks; review and merge the release commit into main; update package version and changelog. Only the owner may approve tagging and publication. Tag v<package.json version> triggers automated tests, Windows builds and packaged smoke tests before publishing stable-named assets and SHA256SUMS.txt. Prerelease tags produce prereleases, not latest stable. Never tag an unreviewed candidate. No signing keys committed; explain unsigned warnings and never recommend bypassing protections.
