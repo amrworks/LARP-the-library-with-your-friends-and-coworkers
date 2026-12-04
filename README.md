@@ -2,14 +2,14 @@
 
 A private, camera-free place to focus. Start with a quiet desk of your own; the project will grow into a self-hosted coworking library for friends, study groups, classrooms and teams.
 
-**Status: personal alpha.** Automated Windows build and packaged runtime smoke checks have passed for the previous development commit. Manual portable/installer testing and multiplayer are still pending. No central accounts or telemetry.
+**Status: Windows coworking beta.** Friends can join a shared reading room from their browsers on a trusted private network. [Automated Windows checks passed](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/actions/runs/46158644029). Same-network testing on separate devices and multi-monitor testing are still pending. No central accounts or telemetry.
 
 ## Download for Windows
 
-[![Download Windows alpha (ZIP)](https://img.shields.io/badge/Download-Windows%20alpha%20%28ZIP%29-795c3c?style=for-the-badge&logo=windows)](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/actions/runs/46152921776/artifacts/15266866065)
+[![Download Windows Coworking Beta (ZIP)](https://img.shields.io/badge/Download-Windows%20Coworking%20Beta%20%28ZIP%29-795c3c?style=for-the-badge&logo=windows)](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/actions/runs/46158644029/artifacts/15268702109)
 [![All releases](https://img.shields.io/badge/GitHub-Releases-24292f?style=for-the-badge&logo=github)](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/releases)
 
-The alpha ZIP is a GitHub Actions artifact (GitHub sign-in required; expires). It contains unsigned portable and installer candidates plus SHA-256 checksums. Extract it before use. These are development candidates, not a production release.
+[Download the Windows coworking beta (ZIP)](https://github.com/amrworks/LARP-the-library-with-your-friends-and-coworkers/actions/runs/46158644029/artifacts/15268702109). GitHub sign-in is required, and this download expires February 26, 2027. The ZIP contains an unsigned portable app, an unsigned installer, and SHA-256 checksums. Extract it before use. This is a development build.
 
 Once a reviewed release is published, the following permanent direct download URLs will resolve to the latest stable release (they do not work yet):
 
@@ -18,7 +18,7 @@ Once a reviewed release is published, the following permanent direct download UR
 
 No Node.js installation is required for packaged builds.
 
-## Try the alpha
+## Run from source
 
 Install Node.js 22.12+ (Node 24 recommended for development) and run:
 
